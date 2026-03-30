@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NAGAR-SEVA - Citizen Portal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+        
+        * {
+            font-family: 'Inter', sans-serif;
+        }
+        
+        .map-grid {
+            background-image: 
+                linear-gradient(0deg, transparent 24%, rgba(0, 0, 0, .05) 25%, rgba(0, 0, 0, .05) 26%, transparent 27%, transparent 74%, rgba(0, 0, 0, .05) 75%, rgba(0, 0, 0, .05) 76%, transparent 77%, transparent),
+                linear-gradient(90deg, transparent 24%, rgba(0, 0, 0, .05) 25%, rgba(0, 0, 0, .05) 26%, transparent 27%, transparent 74%, rgba(0, 0, 0, .05) 75%, rgba(0, 0, 0, .05) 76%, transparent 77%, transparent);
+            background-size: 50px 50px;
+        }
+        
+        .issue-pin {
+            position: absolute;
+            transform: translate(-50%, -100%);
+            cursor: pointer;
+            transition: transform 0.2s ease;
+        }
+        
+        .issue-pin:hover {
+            transform: translate(-50%, -100%) scale(1.1);
+        }
+        
+        .issue-pin-dot {
+            width: 2rem;
+            height: 2rem;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 0.875rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        
+        .issue-card {
+            transition: all 0.3s ease;
+        }
+        
+        .issue-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 24px rgba(0, 0, 0, 0.15);
+        }
+        
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.25rem;
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+        
+        .status-reported {
+            background: #fef3c7;
+            color: #92400e;
+        }
+        
+        .status-assigned {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+        
+        .status-in-progress {
+            background: #fed7aa;
+            color: #9a3412;
+        }
+        
+        .status-resolved {
+            background: #d1fae5;
+            color: #065f46;
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <!-- Header -->
+    <header class="bg-white shadow-sm sticky top-0 z-50">
+        <nav class="container mx-auto px-6 py-4">
+            <div class="flex items-center justify-between">
+                <!-- Logo -->
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 bg-gradient-to-br from-blue-500 to-purple-600 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-city text-white text-lg"></i>
+                    </div>
+                    <span class="text-2xl font-bold text-gray-900">NAGAR-SEVA</span>
+                </div>
+                
+                <!-- Navigation Links -->
+                <div class="hidden md:flex items-center space-x-8">
+                    <a href="#recent-reports" class="text-gray-700 hover:text-blue-600 font-medium">
+                        Recent Reports
+                    </a>
+                    <a href="#map" class="text-gray-700 hover:text-blue-600 font-medium">
+                        View Map
+                    </a>
+                    <a href="#leaderboard" class="text-gray-700 hover:text-blue-600 font-medium">
+                        Leaderboard
+                    </a>
+                </div>
+                
+                <!-- Report Issue Button -->
+                <button onclick="showReportModal()" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-lg font-semibold transition-all">
+                    <i class="fas fa-plus mr-2"></i>
+                    Report Issue
+                </button>
+                
+                <!-- Mobile Menu Button -->
+                <button class="md:hidden text-gray-700" onclick="toggleMobileMenu()">
+                    <i class="fas fa-bars text-xl"></i>
+                </button>
+            </div>
+        </nav>
+    </header>
+
+    <!-- Main Content -->
+    <main class="container mx-auto px-6 py-8">
+        <!-- Recent Reports Section -->
+        <section id="recent-reports" class="mb-8">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-3xl font-bold text-gray-900">Recent Reports</h2>
+                <div class="flex gap-4">
+                    <select class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none">
+                        <option value="all">All Issues</option>
+                        <option value="reported">Reported</option>
+                        <option value="assigned">Assigned</option>
+                        <option value="in_progress">In Progress</option>
+                        <option value="resolved">Resolved</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                <!-- Issue Card 1 -->
+                <div class="issue-card bg-white rounded-xl shadow-lg p-6 border-l-4 border-l-orange-500">
+                    <div class="flex justify-between items-start mb-4">
+                        <div>
+                            <h3 class="text-lg font-semibold text-gray-900">Pothole</h3>
+                            <p class="text-sm text-gray-600">Main Street, Near City Center</p>
+                        </div>
+                        <span class="status-badge status-in-progress">
+                            <i class="fas fa-spinner text-xs"></i>
+                            In Progress
+                        </span>
+                    </div>
+                    
+                    <div class="space-y-2 mb-4">
+                        <div class="flex items-center gap-2 text-sm text-gray-600">
+                            <i class="fas fa-hashtag w-4 h-4"></i>
+                            <span>ID: #2024-001</span>
+                        </div>
+                        <div class="flex items-center gap-2 text-sm text-gray-600">
+                            <i class="fas fa-calendar w-4 h-4"></i>
+                            <span>March 25, 2024</span>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <img src="https://picsum.photos/seed/pothole1/300/150.jpg" alt="Pothole" class="w-full h-32 object-cover rounded-lg">
+                    </div>
+                    
+                    <div class="flex justify-between items-center">
+                        <button class="text-blue-600 hover:text-blue-700 font-medium text-sm">
+                            View Details →
+                        </button>
+                        <div class="flex gap-2">
+                            <button class="text-gray-400 hover:text-red-500">
+                                <i class="fas fa-heart"></i>
+                            </button>
+                            <span class="text-sm text-gray-600">12</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Issue Card 2 -->
+                <div class="issue-card bg-white rounded-xl shadow-lg p-6 border-l-4 border-l-green-500">
+                    <div class="flex justify-between items-start mb-4">
+                        <div>
+                            <h3 class="text-lg font-semibold text-gray-900">Streetlight</h3>
+                            <p class="text-sm text-gray-600">Oak Avenue, Residential Area</p>
+                        </div>
+                        <span class="status-badge status-resolved">
+                            <i class="fas fa-check text-xs"></i>
+                            Resolved
+                        </span>
+                    </div>
+                    
+                    <div class="space-y-2 mb-4">
+                        <div class="flex items-center gap-2 text-sm text-gray-600">
+                            <i class="fas fa-hashtag w-4 h-4"></i>
+                            <span>ID: #2024-002</span>
+                        </div>
+                        <div class="flex items-center gap-2 text-sm text-gray-600">
+                            <i class="fas fa-calendar w-4 h-4"></i>
+                            <span>March 24, 2024</span>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <img src="https://picsum.photos/seed/streetlight1/300/150.jpg" alt="Streetlight" class="w-full h-32 object-cover rounded-lg">
+                    </div>
+                    
+                    <div class="flex justify-between items-center">
+                        <button class="text-blue-600 hover:text-blue-700 font-medium text-sm">
+                            View Details →
+                        </button>
+                        <div class="flex gap-2">
+                            <button class="text-gray-400 hover:text-red-500">
+                                <i class="fas fa-heart"></i>
+                            </button>
+                            <span class="text-sm text-gray-600">8</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Issue Card 3 -->
+                <div class="issue-card bg-white rounded-xl shadow-lg p-6 border-l-4 border-l-blue-500">
+                    <div class="flex justify-between items-start mb-4">
+                        <div>
+                            <h3 class="text-lg font-semibold text-gray-900">Garbage</h3>
+                            <p class="text-sm text-gray-600">Park Area, Central Park</p>
+                        </div>
+                        <span class="status-badge status-assigned">
+                            <i class="fas fa-user text-xs"></i>
+                            Assigned
+                        </span>
+                    </div>
+                    
+                    <div class="space-y-2 mb-4">
+                        <div class="flex items-center gap-2 text-sm text-gray-600">
+                            <i class="fas fa-hashtag w-4 h-4"></i>
+                            <span>ID: #2024-003</span>
+                        </div>
+                        <div class="flex items-center gap-2 text-sm text-gray-600">
+                            <i class="fas fa-calendar w-4 h-4"></i>
+                            <span>March 23, 2024</span>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <img src="https://picsum.photos/seed/garbage1/300/150.jpg" alt="Garbage" class="w-full h-32 object-cover rounded-lg">
+                    </div>
+                    
+                    <div class="flex justify-between items-center">
+                        <button class="text-blue-600 hover:text-blue-700 font-medium text-sm">
+                            View Details →
+                        </button>
+                        <div class="flex gap-2">
+                            <button class="text-gray-400 hover:text-red-500">
+                                <i class="fas fa-heart"></i>
+                            </button>
+                            <span class="text-sm text-gray-600">15</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Interactive Map Section -->
+        <section id="map" class="mb-8">
+            <div class="bg-white rounded-xl shadow-lg p-6">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold text-gray-900">Interactive Map</h2>
+                    <button onclick="showReportModal()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium transition-all">
+                        <i class="fas fa-map-marker-alt mr-2"></i>
+                        Report on Map
+                    </button>
+                </div>
+                
+                <div id="citizenMap" class="h-96 rounded-lg overflow-hidden relative">
+                    <!-- Google Maps will be loaded here -->
+                    <div class="absolute inset-0 flex items-center justify-center bg-gray-100">
+                        <div class="text-center">
+                            <i class="fas fa-map-marked-alt text-4xl text-gray-400 mb-2"></i>
+                            <p class="text-gray-600">Loading map...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Activity & Leaderboard Section -->
+        <section id="leaderboard" class="mb-8">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <!-- Your Activity -->
+                <div class="lg:col-span-2">
+                    <div class="bg-white rounded-xl shadow-lg p-6">
+                        <h2 class="text-2xl font-bold text-gray-900 mb-6">Your Activity</h2>
+                        
+                        <div class="grid grid-cols-2 gap-6 mb-6">
+                            <div class="bg-blue-50 rounded-lg p-4">
+                                <div class="flex items-center justify-between mb-2">
+                                    <span class="text-sm font-medium text-blue-600">This Week</span>
+                                    <i class="fas fa-chart-line text-blue-500"></i>
+                                </div>
+                                <div class="text-2xl font-bold text-blue-900">3 Reports</div>
+                                <div class="text-xs text-blue-600 mt-1">2 resolved</div>
+                            </div>
+                            
+                            <div class="bg-green-50 rounded-lg p-4">
+                                <div class="flex items-center justify-between mb-2">
+                                    <span class="text-sm font-medium text-green-600">This Month</span>
+                                    <i class="fas fa-calendar text-green-500"></i>
+                                </div>
+                                <div class="text-2xl font-bold text-green-900">12 Reports</div>
+                                <div class="text-xs text-green-600 mt-1">8 resolved</div>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-gradient-to-r from-purple-50 to-pink-50 rounded-lg p-4 border border-purple-200">
+                            <div class="flex items-center gap-3">
+                                <i class="fas fa-trophy text-2xl text-purple-600"></i>
+                                <div>
+                                    <div class="font-semibold text-purple-900">You're in the top 20% of contributors this month!</div>
+                                    <div class="text-sm text-purple-600">Keep up the great work!</div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Recent Activity Timeline -->
+                        <div class="mt-6">
+                            <h3 class="text-lg font-semibold text-gray-900 mb-4">Recent Activity</h3>
+                            <div class="space-y-3">
+                                <div class="flex items-start gap-3">
+                                    <div class="w-8 h-8 bg-green-100 rounded-full flex items-center justify-center flex-shrink-0">
+                                        <i class="fas fa-check text-green-600 text-xs"></i>
+                                    </div>
+                                    <div>
+                                        <div class="font-medium text-sm">Your report "Streetlight Issue" was resolved</div>
+                                        <div class="text-xs text-gray-500">2 hours ago</div>
+                                    </div>
+                                </div>
+                                
+                                <div class="flex items-start gap-3">
+                                    <div class="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center flex-shrink-0">
+                                        <i class="fas fa-user text-blue-600 text-xs"></i>
+                                    </div>
+                                    <div>
+                                        <div class="font-medium text-sm">Your report "Garbage Overflow" was assigned</div>
+                                        <div class="text-xs text-gray-500">1 day ago</div>
+                                    </div>
+                                </div>
+                                
+                                <div class="flex items-start gap-3">
+                                    <div class="w-8 h-8 bg-yellow-100 rounded-full flex items-center justify-center flex-shrink-0">
+                                        <i class="fas fa-flag text-yellow-600 text-xs"></i>
+                                    </div>
+                                    <div>
+                                        <div class="font-medium text-sm">You reported "Pothole on Main Street"</div>
+                                        <div class="text-xs text-gray-500">3 days ago</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Leaderboard -->
+                <div>
+                    <div class="bg-white rounded-xl shadow-lg p-6">
+                        <h2 class="text-2xl font-bold text-gray-900 mb-6">Leaderboard</h2>
+                        
+                        <div class="space-y-3">
+                            <!-- Top 3 -->
+                            <div class="flex items-center justify-between p-3 bg-gradient-to-r from-yellow-50 to-yellow-100 rounded-lg">
+                                <div class="flex items-center gap-3">
+                                    <span class="text-lg font-bold text-yellow-600">🥇</span>
+                                    <div>
+                                        <div class="font-medium text-sm">Priya Patel</div>
+                                        <div class="text-xs text-gray-600">45 reports</div>
+                                    </div>
+                                </div>
+                                <div class="text-sm font-bold text-yellow-600">1,250</div>
+                            </div>
+                            
+                            <div class="flex items-center justify-between p-3 bg-gradient-to-r from-gray-50 to-gray-100 rounded-lg">
+                                <div class="flex items-center gap-3">
+                                    <span class="text-lg font-bold text-gray-600">🥈</span>
+                                    <div>
+                                        <div class="font-medium text-sm">Rahul Sharma</div>
+                                        <div class="text-xs text-gray-600">38 reports</div>
+                                    </div>
+                                </div>
+                                <div class="text-sm font-bold text-gray-600">980</div>
+                            </div>
+                            
+                            <div class="flex items-center justify-between p-3 bg-gradient-to-r from-orange-50 to-orange-100 rounded-lg">
+                                <div class="flex items-center gap-3">
+                                    <span class="text-lg font-bold text-orange-600">🥉</span>
+                                    <div>
+                                        <div class="font-medium text-sm">Anjali Kumar</div>
+                                        <div class="text-xs text-gray-600">32 reports</div>
+                                    </div>
+                                </div>
+                                <div class="text-sm font-bold text-orange-600">875</div>
+                            </div>
+                            
+                            <!-- Current User -->
+                            <div class="flex items-center justify-between p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                                <div class="flex items-center gap-3">
+                                    <span class="text-sm font-bold text-blue-600 w-6">4</span>
+                                    <div>
+                                        <div class="font-medium text-sm">You</div>
+                                        <div class="text-xs text-gray-600">12 reports</div>
+                                    </div>
+                                </div>
+                                <div class="text-sm font-bold text-blue-600">320</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Back to Home -->
+        <div class="text-center py-8">
+            <a href="index.html" class="inline-flex items-center gap-2 bg-gray-600 hover:bg-gray-700 text-white px-6 py-3 rounded-lg font-semibold transition-all">
+                <i class="fas fa-arrow-left"></i>
+                Back to Home
+            </a>
+        </div>
+    </main>
+
+    <!-- Report Issue Modal -->
+    <div id="reportModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50 hidden">
+        <div class="bg-white rounded-xl max-w-md w-full max-h-[90vh] overflow-y-auto">
+            <div class="p-6">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-xl font-bold">Report New Issue</h2>
+                    <button onclick="hideReportModal()" class="p-2 hover:bg-gray-100 rounded-lg">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+
+                <form id="reportForm" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium mb-2">Issue Title</label>
+                        <input type="text" id="issueTitle" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none" placeholder="Brief description of the issue">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium mb-2">Category</label>
+                        <select id="issueCategory" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none">
+                            <option value="pothole">🚧 Pothole</option>
+                            <option value="garbage">🗑️ Garbage</option>
+                            <option value="streetlight">💡 Streetlight</option>
+                            <option value="water">💧 Water Issue</option>
+                            <option value="other">📍 Other</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium mb-2">Location</label>
+                        <input type="text" id="issueLocation" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none" placeholder="Enter location or click on map">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium mb-2">Description</label>
+                        <textarea id="issueDescription" required rows="3" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none" placeholder="Detailed description of the issue"></textarea>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium mb-2">Upload Image</label>
+                        <div class="border-2 border-dashed border-gray-300 rounded-lg p-4 text-center hover:border-blue-500 transition-colors cursor-pointer" onclick="document.getElementById('imageUpload').click()">
+                            <i class="fas fa-cloud-upload-alt text-3xl text-gray-400 mb-2"></i>
+                            <p class="text-sm text-gray-600">Click to upload image or drag and drop</p>
+                            <p class="text-xs text-gray-500 mt-1">PNG, JPG up to 10MB</p>
+                            <input type="file" id="imageUpload" accept="image/*" class="hidden" onchange="handleImageUpload(event)">
+                        </div>
+                        <div id="imagePreview" class="mt-2 hidden">
+                            <img src="" alt="Preview" class="w-full h-32 object-cover rounded-lg">
+                        </div>
+                    </div>
+
+                    <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-3 px-4 rounded-lg transition-all">
+                        <i class="fas fa-camera mr-2"></i>
+                        Submit Report
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let map;
+        let markers = [];
+        let selectedLocation = null;
+
+        // Mumbai coordinates
+        const MUMBAI_CENTER = { lat: 19.0760, lng: 72.8777 };
+
+        // Sample citizen data with real Mumbai locations
+        const citizenIssues = [
+            { 
+                id: 1, 
+                title: 'Pothole on Marine Drive', 
+                status: 'in_progress', 
+                location: { lat: 18.9440, lng: 72.8231 }, 
+                category: 'pothole',
+                address: 'Marine Drive, Mumbai'
+            },
+            { 
+                id: 2, 
+                title: 'Broken Streetlight near Gateway of India', 
+                status: 'resolved', 
+                location: { lat: 18.9220, lng: 72.8347 }, 
+                category: 'streetlight',
+                address: 'Gateway of India, Mumbai'
+            },
+            { 
+                id: 3, 
+                title: 'Garbage Overflow at Crawford Market', 
+                status: 'assigned', 
+                location: { lat: 18.9515, lng: 72.8303 }, 
+                category: 'garbage',
+                address: 'Crawford Market, Mumbai'
+            }
+        ];
+
+        // Initialize map when page loads
+        window.initMap = function() {
+            try {
+                map = new google.maps.Map(document.getElementById('citizenMap'), {
+                    center: MUMBAI_CENTER,
+                    zoom: 12,
+                    styles: [
+                        { featureType: 'poi', elementType: 'labels', stylers: [{ visibility: 'off' }] }
+                    ]
+                });
+
+                // Add click listener for reporting new issues
+                map.addListener('click', (event) => {
+                    selectedLocation = event.latLng;
+                    addTempMarker(selectedLocation);
+                    showReportModal();
+                });
+
+                // Load existing issues
+                loadIssues();
+                
+                console.log('Map initialized successfully');
+            } catch (error) {
+                console.error('Error initializing map:', error);
+                // Fallback to static map
+                showStaticMap();
+            }
+        };
+
+        function showStaticMap() {
+            const mapDiv = document.getElementById('citizenMap');
+            mapDiv.innerHTML = `
+                <div class="h-full bg-gradient-to-br from-blue-100 to-green-100 rounded-lg flex items-center justify-center relative">
+                    <img src="https://maps.googleapis.com/maps/api/staticmap?center=19.0760,72.8777&zoom=12&size=800x400&maptype=roadmap&markers=color:red%7C19.0760,72.8777&key=AIzaSyB41DRUbKWJHPxaFjMAwdrzWzbVKartNGg" 
+                         alt="Mumbai Map" class="absolute inset-0 w-full h-full object-cover rounded-lg">
+                    <div class="absolute inset-0 bg-black bg-opacity-10 rounded-lg"></div>
+                    <div class="relative z-10 text-center bg-white rounded-lg p-6 shadow-lg">
+                        <i class="fas fa-map-marked-alt text-4xl text-blue-600 mb-2"></i>
+                        <p class="text-gray-800 font-semibold text-lg">Interactive Mumbai Map</p>
+                        <p class="text-sm text-gray-600">Click anywhere to report issues</p>
+                        <div class="mt-4 flex justify-center gap-2">
+                            <span class="px-2 py-1 bg-yellow-500 text-white text-xs rounded">🚧 Pothole</span>
+                            <span class="px-2 py-1 bg-blue-500 text-white text-xs rounded">💡 Streetlight</span>
+                            <span class="px-2 py-1 bg-green-500 text-white text-xs rounded">🗑️ Garbage</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function loadIssues() {
+            citizenIssues.forEach(issue => {
+                addIssueMarker(issue);
+            });
+        }
+
+        function addIssueMarker(issue) {
+            const statusColors = {
+                reported: '#EAB308',
+                assigned: '#3B82F6',
+                in_progress: '#F97316',
+                resolved: '#10B981'
+            };
+
+            const categoryIcons = {
+                pothole: '🚧',
+                garbage: '🗑️',
+                streetlight: '💡',
+                water: '💧'
+            };
+
+            const marker = new google.maps.Marker({
+                position: issue.location,
+                map: map,
+                title: issue.title,
+                icon: {
+                    path: google.maps.SymbolPath.CIRCLE,
+                    scale: 10,
+                    fillColor: statusColors[issue.status],
+                    fillOpacity: 0.8,
+                    strokeColor: '#ffffff',
+                    strokeWeight: 2
+                },
+                label: {
+                    text: categoryIcons[issue.category],
+                    fontSize: '14px'
+                }
+            });
+
+            const infoWindow = new google.maps.InfoWindow({
+                content: `
+                    <div style="padding: 8px; max-width: 200px;">
+                        <h3 style="margin: 0 0 8px 0; font-weight: bold;">${issue.title}</h3>
+                        <p style="margin: 0 0 4px 0; font-size: 12px;">${issue.address}</p>
+                        <p style="margin: 0 0 8px 0; font-size: 12px; color: #666;">
+                            Status: <span style="color: ${statusColors[issue.status]}; font-weight: bold;">${issue.status.replace('_', ' ').toUpperCase()}</span>
+                        </p>
+                        <button onclick="trackIssue(${issue.id})" style="background: #3B82F6; color: white; border: none; padding: 4px 8px; border-radius: 4px; cursor: pointer; font-size: 12px;">
+                            Track Progress
+                        </button>
+                    </div>
+                `
+            });
+
+            marker.addListener('click', () => {
+                infoWindow.open(map, marker);
+            });
+
+            markers.push(marker);
+        }
+
+        function addTempMarker(location) {
+            // Remove existing temp marker
+            const tempIndex = markers.findIndex(m => m.temp);
+            if (tempIndex !== -1) {
+                markers[tempIndex].setMap(null);
+                markers.splice(tempIndex, 1);
+            }
+
+            const tempMarker = new google.maps.Marker({
+                position: location,
+                map: map,
+                title: 'Report New Issue Here',
+                icon: {
+                    path: google.maps.SymbolPath.CIRCLE,
+                    scale: 10,
+                    fillColor: '#EF4444',
+                    fillOpacity: 0.8,
+                    strokeColor: '#ffffff',
+                    strokeWeight: 2
+                },
+                animation: google.maps.Animation.DROP
+            });
+
+            tempMarker.temp = true;
+            markers.push(tempMarker);
+        }
+
+        function trackIssue(issueId) {
+            const issue = citizenIssues.find(i => i.id === issueId);
+            if (issue) {
+                alert(`Tracking Issue: ${issue.title}\n\nStatus: ${issue.status}\nLocation: ${issue.address}\n\nYou will receive updates on this issue.`);
+            }
+        }
+
+        // Modal functions
+        function showReportModal() {
+            document.getElementById('reportModal').classList.remove('hidden');
+        }
+
+        function hideReportModal() {
+            document.getElementById('reportModal').classList.add('hidden');
+            document.getElementById('reportForm').reset();
+            document.getElementById('imagePreview').classList.add('hidden');
+            
+            // Remove temp marker
+            const tempIndex = markers.findIndex(m => m.temp);
+            if (tempIndex !== -1) {
+                markers[tempIndex].setMap(null);
+                markers.splice(tempIndex, 1);
+            }
+        }
+
+        // Handle image upload
+        function handleImageUpload(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const preview = document.getElementById('imagePreview');
+                    preview.querySelector('img').src = e.target.result;
+                    preview.classList.remove('hidden');
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        // Handle form submission
+        document.getElementById('reportForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const title = document.getElementById('issueTitle').value;
+            const category = document.getElementById('issueCategory').value;
+            const location = document.getElementById('issueLocation').value;
+            const description = document.getElementById('issueDescription').value;
+            
+            if (selectedLocation || !window.google) {
+                // Create new issue
+                const newIssue = {
+                    id: citizenIssues.length + 1,
+                    title: title,
+                    status: 'reported',
+                    location: selectedLocation ? { lat: selectedLocation.lat(), lng: selectedLocation.lng() } : MUMBAI_CENTER,
+                    category: category,
+                    address: location || 'Custom Location'
+                };
+                
+                citizenIssues.push(newIssue);
+                
+                if (window.google && map) {
+                    addIssueMarker(newIssue);
+                }
+                
+                alert(`Issue reported successfully!\n\nTitle: ${title}\nLocation: ${location}\nCategory: ${category}\n\nYou can track the progress in your recent reports.`);
+                
+                hideReportModal();
+            } else {
+                alert('Please select a location on the map to report the issue.');
+            }
+        });
+
+        // Initialize on load
+        document.addEventListener('DOMContentLoaded', function() {
+            // Try to load Google Maps
+            setTimeout(() => {
+                if (!window.google) {
+                    console.log('Google Maps not loaded, using fallback');
+                    showStaticMap();
+                }
+            }, 3000);
+        });
+    </script>
+    <script async defer 
+            src="https://maps.googleapis.com/maps/api/js?key=AIzaSyB41DRUbKWJHPxaFjMAwdrzWzbVKartNGg&callback=initMap&libraries=places">
+    </script>
+</body>
+</html>

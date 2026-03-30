@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NAGAR-SEVA - Admin Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+        
+        * {
+            font-family: 'Inter', sans-serif;
+        }
+        
+        .stats-card {
+            transition: transform 0.2s ease;
+        }
+        
+        .stats-card:hover {
+            transform: translateY(-2px);
+        }
+        
+        .issue-row {
+            transition: all 0.2s ease;
+        }
+        
+        .issue-row:hover {
+            background: #f9fafb;
+            transform: translateX(2px);
+        }
+        
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.25rem;
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+        
+        .status-reported {
+            background: #fef3c7;
+            color: #92400e;
+        }
+        
+        .status-assigned {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+        
+        .status-in-progress {
+            background: #fed7aa;
+            color: #9a3412;
+        }
+        
+        .status-resolved {
+            background: #d1fae5;
+            color: #065f46;
+        }
+        
+        .priority-high {
+            border-left: 4px solid #ef4444;
+        }
+        
+        .priority-medium {
+            border-left: 4px solid #f59e0b;
+        }
+        
+        .priority-low {
+            border-left: 4px solid #10b981;
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <!-- Header -->
+    <header class="bg-white shadow-sm sticky top-0 z-50">
+        <nav class="container mx-auto px-6 py-4">
+            <div class="flex items-center justify-between">
+                <!-- Logo -->
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 bg-gradient-to-br from-red-500 to-orange-600 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-shield-alt text-white text-lg"></i>
+                    </div>
+                    <span class="text-2xl font-bold text-gray-900">NAGAR-SEVA Admin</span>
+                </div>
+                
+                <!-- Navigation Links -->
+                <div class="hidden md:flex items-center space-x-8">
+                    <a href="#dashboard" class="text-gray-700 hover:text-red-600 font-medium">
+                        Dashboard
+                    </a>
+                    <a href="#issues" class="text-gray-700 hover:text-red-600 font-medium">
+                        Issues
+                    </a>
+                    <a href="#workers" class="text-gray-700 hover:text-red-600 font-medium">
+                        Workers
+                    </a>
+                </div>
+                
+                <!-- Back Button -->
+                <a href="index.html" class="bg-gray-600 hover:bg-gray-700 text-white px-6 py-3 rounded-lg font-semibold transition-all">
+                    <i class="fas fa-arrow-left mr-2"></i>
+                    Back to Home
+                </a>
+            </div>
+        </nav>
+    </header>
+
+    <!-- Main Content -->
+    <main class="container mx-auto px-6 py-8">
+        <!-- Dashboard Stats -->
+        <section id="dashboard" class="mb-8">
+            <h2 class="text-3xl font-bold text-gray-900 mb-6">Admin Dashboard</h2>
+            
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+                <div class="stats-card bg-white rounded-xl shadow-lg border border-blue-200 p-6">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm text-blue-600 font-medium">Total Issues</p>
+                            <p class="text-2xl font-bold text-blue-900">247</p>
+                            <p class="text-xs text-gray-500 mt-1">+12% this month</p>
+                        </div>
+                        <i class="fas fa-exclamation-triangle text-3xl text-blue-500"></i>
+                    </div>
+                </div>
+                
+                <div class="stats-card bg-white rounded-xl shadow-lg border border-yellow-200 p-6">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm text-yellow-600 font-medium">Reported</p>
+                            <p class="text-2xl font-bold text-yellow-900">89</p>
+                            <p class="text-xs text-gray-500 mt-1">Awaiting action</p>
+                        </div>
+                        <i class="fas fa-clock text-3xl text-yellow-500"></i>
+                    </div>
+                </div>
+                
+                <div class="stats-card bg-white rounded-xl shadow-lg border border-orange-200 p-6">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm text-orange-600 font-medium">In Progress</p>
+                            <p class="text-2xl font-bold text-orange-900">78</p>
+                            <p class="text-xs text-gray-500 mt-1">Being addressed</p>
+                        </div>
+                        <i class="fas fa-wrench text-3xl text-orange-500"></i>
+                    </div>
+                </div>
+                
+                <div class="stats-card bg-white rounded-xl shadow-lg border border-green-200 p-6">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm text-green-600 font-medium">Resolved</p>
+                            <p class="text-2xl font-bold text-green-900">80</p>
+                            <p class="text-xs text-gray-500 mt-1">Completed this month</p>
+                        </div>
+                        <i class="fas fa-check-circle text-3xl text-green-500"></i>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Recent Issues Table -->
+        <section id="issues" class="mb-8">
+            <div class="bg-white rounded-xl shadow-lg p-6">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold text-gray-900">Recent Issues</h2>
+                    <div class="flex gap-4">
+                        <select class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent outline-none">
+                            <option value="all">All Issues</option>
+                            <option value="reported">Reported</option>
+                            <option value="in_progress">In Progress</option>
+                            <option value="resolved">Resolved</option>
+                        </select>
+                        <button class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg font-medium transition-all">
+                            <i class="fas fa-sync-alt mr-2"></i>
+                            Refresh
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="overflow-x-auto">
+                    <table class="w-full">
+                        <thead>
+                            <tr class="border-b border-gray-200">
+                                <th class="text-left py-3 px-4 font-semibold text-gray-700">Issue</th>
+                                <th class="text-left py-3 px-4 font-semibold text-gray-700">Location</th>
+                                <th class="text-left py-3 px-4 font-semibold text-gray-700">Status</th>
+                                <th class="text-left py-3 px-4 font-semibold text-gray-700">Priority</th>
+                                <th class="text-left py-3 px-4 font-semibold text-gray-700">Assigned To</th>
+                                <th class="text-left py-3 px-4 font-semibold text-gray-700">Reported</th>
+                                <th class="text-left py-3 px-4 font-semibold text-gray-700">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="issuesTableBody">
+                            <!-- Issues will be populated here -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- Worker Management -->
+        <section id="workers" class="mb-8">
+            <div class="bg-white rounded-xl shadow-lg p-6">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold text-gray-900">Worker Management</h2>
+                    <button onclick="showAddWorkerModal()" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg font-medium transition-all">
+                        <i class="fas fa-user-plus mr-2"></i>
+                        Add Worker
+                    </button>
+                </div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6" id="workersGrid">
+                    <!-- Worker 1 -->
+                    <div class="border border-gray-200 rounded-lg p-4">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="flex items-center gap-3">
+                                <div class="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center">
+                                    <i class="fas fa-user text-blue-600"></i>
+                                </div>
+                                <div>
+                                    <h3 class="font-semibold">Worker A</h3>
+                                    <p class="text-sm text-gray-600">Active</p>
+                                </div>
+                            </div>
+                            <span class="status-badge status-assigned">12 Tasks</span>
+                        </div>
+                        <div class="text-sm text-gray-600">
+                            <p>Specialization: Road Repair</p>
+                            <p>Efficiency: 95%</p>
+                        </div>
+                    </div>
+                    
+                    <!-- Worker 2 -->
+                    <div class="border border-gray-200 rounded-lg p-4">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="flex items-center gap-3">
+                                <div class="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center">
+                                    <i class="fas fa-user text-green-600"></i>
+                                </div>
+                                <div>
+                                    <h3 class="font-semibold">Worker B</h3>
+                                    <p class="text-sm text-gray-600">Active</p>
+                                </div>
+                            </div>
+                            <span class="status-badge status-in-progress">8 Tasks</span>
+                        </div>
+                        <div class="text-sm text-gray-600">
+                            <p>Specialization: Waste Management</p>
+                            <p>Efficiency: 88%</p>
+                        </div>
+                    </div>
+                    
+                    <!-- Worker 3 -->
+                    <div class="border border-gray-200 rounded-lg p-4">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="flex items-center gap-3">
+                                <div class="w-12 h-12 bg-orange-100 rounded-full flex items-center justify-center">
+                                    <i class="fas fa-user text-orange-600"></i>
+                                </div>
+                                <div>
+                                    <h3 class="font-semibold">Worker C</h3>
+                                    <p class="text-sm text-gray-600">Active</p>
+                                </div>
+                            </div>
+                            <span class="status-badge status-reported">15 Tasks</span>
+                        </div>
+                        <div class="text-sm text-gray-600">
+                            <p>Specialization: Streetlight Repair</p>
+                            <p>Efficiency: 92%</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Add Worker Modal -->
+    <div id="addWorkerModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-center justify-center">
+        <div class="bg-white rounded-xl shadow-2xl p-8 max-w-md w-full mx-4">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-2xl font-bold text-gray-900">Add New Worker</h3>
+                <button onclick="hideAddWorkerModal()" class="text-gray-400 hover:text-gray-600">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+            
+            <form id="addWorkerForm" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Worker Name</label>
+                    <input type="text" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent outline-none" placeholder="Enter worker name">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Specialization</label>
+                    <select required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent outline-none">
+                        <option value="">Select specialization</option>
+                        <option value="Road Repair">Road Repair</option>
+                        <option value="Waste Management">Waste Management</option>
+                        <option value="Streetlight Repair">Streetlight Repair</option>
+                        <option value="Water Supply">Water Supply</option>
+                        <option value="Drainage">Drainage</option>
+                        <option value="General Maintenance">General Maintenance</option>
+                    </select>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Contact Number</label>
+                    <input type="tel" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent outline-none" placeholder="+91 98765 43210">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Email</label>
+                    <input type="email" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent outline-none" placeholder="worker@example.com">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Expected Efficiency (%)</label>
+                    <input type="number" min="50" max="100" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent outline-none" placeholder="85">
+                </div>
+                
+                <div class="flex gap-4 pt-4">
+                    <button type="button" onclick="hideAddWorkerModal()" class="flex-1 bg-gray-200 hover:bg-gray-300 text-gray-800 font-semibold py-3 px-6 rounded-lg transition-all">
+                        Cancel
+                    </button>
+                    <button type="submit" class="flex-1 bg-red-600 hover:bg-red-700 text-white font-semibold py-3 px-6 rounded-lg transition-all">
+                        Add Worker
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Sample admin issues data
+        const adminIssues = [
+            { 
+                id: 1, 
+                title: 'Pothole on Marine Drive', 
+                status: 'reported', 
+                location: 'Marine Drive, Mumbai',
+                priority: 'high',
+                assignedTo: null,
+                reportedBy: 'Rahul Sharma',
+                reportedDate: '2024-03-29',
+                category: 'pothole'
+            },
+            { 
+                id: 2, 
+                title: 'Broken Streetlight near Gateway of India', 
+                status: 'in_progress', 
+                location: 'Gateway of India, Mumbai',
+                priority: 'medium',
+                assignedTo: 'Worker A',
+                reportedBy: 'Priya Patel',
+                reportedDate: '2024-03-28',
+                category: 'streetlight'
+            },
+            { 
+                id: 3, 
+                title: 'Garbage Overflow at Crawford Market', 
+                status: 'resolved', 
+                location: 'Crawford Market, Mumbai',
+                priority: 'low',
+                assignedTo: 'Worker B',
+                reportedBy: 'Anjali Kumar',
+                reportedDate: '2024-03-27',
+                category: 'garbage'
+            },
+            { 
+                id: 4, 
+                title: 'Water Leakage in Bandra', 
+                status: 'reported', 
+                location: 'Bandra West, Mumbai',
+                priority: 'high',
+                assignedTo: null,
+                reportedBy: 'Amit Singh',
+                reportedDate: '2024-03-29',
+                category: 'water'
+            },
+            { 
+                id: 5, 
+                title: 'Damaged Road in Andheri', 
+                status: 'assigned', 
+                location: 'Andheri East, Mumbai',
+                priority: 'medium',
+                assignedTo: 'Worker C',
+                reportedBy: 'Sneha Reddy',
+                reportedDate: '2024-03-26',
+                category: 'pothole'
+            }
+        ];
+
+        function populateIssuesTable() {
+            const tbody = document.getElementById('issuesTableBody');
+            tbody.innerHTML = '';
+            
+            adminIssues.forEach(issue => {
+                const statusColors = {
+                    reported: 'status-reported',
+                    assigned: 'status-assigned',
+                    in_progress: 'status-in-progress',
+                    resolved: 'status-resolved'
+                };
+                
+                const priorityColors = {
+                    high: 'priority-high',
+                    medium: 'priority-medium',
+                    low: 'priority-low'
+                };
+                
+                const categoryIcons = {
+                    pothole: '🚧',
+                    garbage: '🗑️',
+                    streetlight: '💡',
+                    water: '💧'
+                };
+                
+                const row = document.createElement('tr');
+                row.className = `issue-row border-b border-gray-100 ${priorityColors[issue.priority]}`;
+                row.innerHTML = `
+                    <td class="py-3 px-4">
+                        <div class="flex items-center gap-2">
+                            <span>${categoryIcons[issue.category]}</span>
+                            <div>
+                                <div class="font-medium">${issue.title}</div>
+                                <div class="text-xs text-gray-500">#${issue.id}</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="py-3 px-4 text-sm text-gray-600">${issue.location}</td>
+                    <td class="py-3 px-4">
+                        <span class="status-badge ${statusColors[issue.status]}">
+                            ${issue.status.replace('_', ' ').toUpperCase()}
+                        </span>
+                    </td>
+                    <td class="py-3 px-4">
+                        <span class="text-sm font-medium capitalize">${issue.priority}</span>
+                    </td>
+                    <td class="py-3 px-4">
+                        ${issue.assignedTo ? 
+                            `<span class="text-sm">${issue.assignedTo}</span>` : 
+                            `<span class="text-sm text-gray-400">Unassigned</span>`
+                        }
+                    </td>
+                    <td class="py-3 px-4 text-sm text-gray-600">${issue.reportedDate}</td>
+                    <td class="py-3 px-4">
+                        <div class="flex gap-2">
+                            <button onclick="assignWorker(${issue.id})" class="text-blue-600 hover:text-blue-700 text-sm">
+                                Assign
+                            </button>
+                            <button onclick="updateStatus(${issue.id})" class="text-green-600 hover:text-green-700 text-sm">
+                                Update
+                            </button>
+                        </div>
+                    </td>
+                `;
+                
+                tbody.appendChild(row);
+            });
+        }
+
+        function assignWorker(issueId) {
+            const issue = adminIssues.find(i => i.id === issueId);
+            if (issue) {
+                const workers = ['Worker A', 'Worker B', 'Worker C'];
+                const assignedWorker = prompt(`Assign worker for "${issue.title}":\n\nAvailable workers:\n${workers.join(', ')}\n\nEnter worker name:`);
+                
+                if (assignedWorker && workers.includes(assignedWorker)) {
+                    issue.assignedTo = assignedWorker;
+                    issue.status = 'assigned';
+                    alert(`Worker "${assignedWorker}" has been assigned to issue: ${issue.title}`);
+                    populateIssuesTable();
+                } else if (assignedWorker) {
+                    alert('Invalid worker name. Please choose from available workers.');
+                }
+            }
+        }
+
+        function updateStatus(issueId) {
+            const issue = adminIssues.find(i => i.id === issueId);
+            if (issue) {
+                const statuses = ['reported', 'assigned', 'in_progress', 'resolved'];
+                const currentStatusIndex = statuses.indexOf(issue.status);
+                const nextStatus = statuses[(currentStatusIndex + 1) % statuses.length];
+                
+                if (confirm(`Update status for "${issue.title}" from "${issue.status}" to "${nextStatus}"?`)) {
+                    issue.status = nextStatus;
+                    alert(`Status updated to: ${nextStatus}`);
+                    populateIssuesTable();
+                    updateStats();
+                }
+            }
+        }
+
+        function updateStats() {
+            const totalIssues = adminIssues.length;
+            const reportedIssues = adminIssues.filter(i => i.status === 'reported').length;
+            const inProgressIssues = adminIssues.filter(i => i.status === 'in_progress').length;
+            const resolvedIssues = adminIssues.filter(i => i.status === 'resolved').length;
+            
+            // Update stats display
+            console.log(`Stats - Total: ${totalIssues}, Reported: ${reportedIssues}, In Progress: ${inProgressIssues}, Resolved: ${resolvedIssues}`);
+        }
+
+        // Initialize on load
+        document.addEventListener('DOMContentLoaded', function() {
+            populateIssuesTable();
+        });
+
+        // Worker data
+        let workers = [
+            { name: 'Worker A', specialization: 'Road Repair', efficiency: 95, tasks: 12, status: 'Active' },
+            { name: 'Worker B', specialization: 'Waste Management', efficiency: 88, tasks: 8, status: 'Active' },
+            { name: 'Worker C', specialization: 'Streetlight Repair', efficiency: 92, tasks: 15, status: 'Active' }
+        ];
+
+        // Modal functions
+        function showAddWorkerModal() {
+            document.getElementById('addWorkerModal').classList.remove('hidden');
+        }
+
+        function hideAddWorkerModal() {
+            document.getElementById('addWorkerModal').classList.add('hidden');
+            document.getElementById('addWorkerForm').reset();
+        }
+
+        // Add worker form submission
+        document.getElementById('addWorkerForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            // Get form data
+            const name = this.querySelector('input[type="text"]').value;
+            const specialization = this.querySelector('select').value;
+            const contact = this.querySelector('input[type="tel"]').value;
+            const email = this.querySelector('input[type="email"]').value;
+            const efficiency = this.querySelector('input[type="number"]').value;
+            
+            // Create new worker
+            const newWorker = {
+                name: name,
+                specialization: specialization,
+                efficiency: parseInt(efficiency),
+                tasks: 0,
+                status: 'Active',
+                contact: contact,
+                email: email
+            };
+            
+            // Add to workers array
+            workers.push(newWorker);
+            
+            // Add to UI
+            addWorkerToGrid(newWorker);
+            
+            // Show success message
+            alert(`Worker "${name}" has been successfully added!\n\nSpecialization: ${specialization}\nEfficiency: ${efficiency}%\nContact: ${contact}\nEmail: ${email}\n\nThe worker is now available for task assignment.`);
+            
+            // Close modal and reset form
+            hideAddWorkerModal();
+        });
+
+        function addWorkerToGrid(worker) {
+            const workersGrid = document.getElementById('workersGrid');
+            
+            // Generate random color for avatar
+            const colors = ['blue', 'green', 'orange', 'purple', 'red', 'indigo'];
+            const randomColor = colors[Math.floor(Math.random() * colors.length)];
+            
+            // Generate random task count
+            const taskCount = Math.floor(Math.random() * 20);
+            
+            // Determine status badge color based on task count
+            let statusBadgeClass = 'status-reported';
+            if (taskCount > 10) statusBadgeClass = 'status-assigned';
+            if (taskCount > 15) statusBadgeClass = 'status-in-progress';
+            
+            const workerCard = document.createElement('div');
+            workerCard.className = 'border border-gray-200 rounded-lg p-4';
+            workerCard.innerHTML = `
+                <div class="flex items-center justify-between mb-4">
+                    <div class="flex items-center gap-3">
+                        <div class="w-12 h-12 bg-${randomColor}-100 rounded-full flex items-center justify-center">
+                            <i class="fas fa-user text-${randomColor}-600"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-semibold">${worker.name}</h3>
+                            <p class="text-sm text-gray-600">${worker.status}</p>
+                        </div>
+                    </div>
+                    <span class="status-badge ${statusBadgeClass}">${taskCount} Tasks</span>
+                </div>
+                <div class="text-sm text-gray-600">
+                    <p>Specialization: ${worker.specialization}</p>
+                    <p>Efficiency: ${worker.efficiency}%</p>
+                </div>
+            `;
+            
+            workersGrid.appendChild(workerCard);
+        }
+
+        // Close modal when clicking outside
+        document.getElementById('addWorkerModal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                hideAddWorkerModal();
+            }
+        });
+    </script>
+</body>
+</html>

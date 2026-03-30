@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NAGAR-SEVA - Citizen Grievance Platform</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @keyframes pulse-slow {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        @keyframes bounce-slow {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        .animate-pulse-slow {
+            animation: pulse-slow 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        .animate-bounce-slow {
+            animation: bounce-slow 2s infinite;
+        }
+        .map-grid {
+            background-image: 
+                linear-gradient(0deg, transparent 24%, rgba(0, 0, 0, .05) 25%, rgba(0, 0, 0, .05) 26%, transparent 27%, transparent 74%, rgba(0, 0, 0, .05) 75%, rgba(0, 0, 0, .05) 76%, transparent 77%, transparent),
+                linear-gradient(90deg, transparent 24%, rgba(0, 0, 0, .05) 25%, rgba(0, 0, 0, .05) 26%, transparent 27%, transparent 74%, rgba(0, 0, 0, .05) 75%, rgba(0, 0, 0, .05) 76%, transparent 77%, transparent);
+            background-size: 50px 50px;
+        }
+        .slider-container {
+            position: relative;
+            overflow: hidden;
+            cursor: ew-resize;
+            user-select: none;
+        }
+        .slider-after {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+        }
+        .slider-line {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            width: 4px;
+            background: white;
+            box-shadow: 0 0 10px rgba(0,0,0,0.5);
+            cursor: ew-resize;
+        }
+        .slider-handle {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <!-- Header -->
+    <header class="bg-white shadow-sm border-b border-gray-200 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center gap-3">
+                    <div class="w-8 h-8 bg-blue-500 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-check-circle text-white"></i>
+                    </div>
+                    <h1 class="text-xl font-bold text-gray-900">NAGAR-SEVA</h1>
+                </div>
+                
+                <div class="flex items-center gap-4">
+                    <button id="viewToggle" class="flex items-center gap-2 px-4 py-2 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors">
+                        <i class="fas fa-users"></i>
+                        <span id="viewText">Citizen View</span>
+                    </button>
+                    
+                    <button id="gamificationBtn" class="flex items-center gap-2 px-4 py-2 bg-yellow-100 text-yellow-800 rounded-lg hover:bg-yellow-200 transition-colors">
+                        <i class="fas fa-trophy"></i>
+                        <span id="userPoints">150 pts</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Citizen View -->
+        <div id="citizenView" class="space-y-8">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <!-- Map Section -->
+                <div class="space-y-4">
+                    <div class="flex justify-between items-center">
+                        <h2 class="text-lg font-semibold">Issue Map</h2>
+                        <button id="reportIssueBtn" class="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg transition-colors duration-200 shadow-md hover:shadow-lg">
+                            <i class="fas fa-plus mr-2"></i>
+                            Report Issue
+                        </button>
+                    </div>
+                    
+                    <div class="h-96 bg-white rounded-lg shadow-lg p-4">
+                        <div id="mapContainer" class="relative w-full h-full bg-gradient-to-br from-green-50 to-blue-50 rounded-lg overflow-hidden map-grid">
+                            <!-- Mock roads -->
+                            <div class="absolute inset-0">
+                                <div class="absolute top-1/2 left-0 right-0 h-8 bg-gray-300 transform -translate-y-1/2"></div>
+                                <div class="absolute top-0 bottom-0 left-1/2 w-8 bg-gray-300 transform -translate-x-1/2"></div>
+                                <div class="absolute top-1/4 left-1/4 right-1/4 h-4 bg-gray-300 transform -translate-y-1/2"></div>
+                                <div class="absolute top-3/4 left-0 right-0 h-4 bg-gray-300 transform -translate-y-1/2"></div>
+                            </div>
+                            
+                            <!-- Issue pins will be added here dynamically -->
+                            <div id="issuePins"></div>
+                            
+                            <!-- Current location -->
+                            <div class="absolute bottom-4 right-4">
+                                <div class="bg-white rounded-full p-2 shadow-lg">
+                                    <i class="fas fa-location-arrow text-blue-600"></i>
+                                </div>
+                            </div>
+                            
+                            <!-- Map legend -->
+                            <div class="absolute bottom-4 left-4 bg-white rounded-lg p-3 shadow-lg">
+                                <h3 class="font-semibold text-sm mb-2">Status Legend</h3>
+                                <div class="space-y-1">
+                                    <div class="flex items-center gap-2">
+                                        <div class="w-3 h-3 bg-yellow-500 rounded-full"></div>
+                                        <span class="text-xs">Reported</span>
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <div class="w-3 h-3 bg-blue-500 rounded-full"></div>
+                                        <span class="text-xs">Assigned</span>
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <div class="w-3 h-3 bg-orange-500 rounded-full"></div>
+                                        <span class="text-xs">In Progress</span>
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <div class="w-3 h-3 bg-green-500 rounded-full"></div>
+                                        <span class="text-xs">Resolved</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Issues List -->
+                <div class="space-y-4">
+                    <div class="flex flex-col sm:flex-row gap-4">
+                        <div class="flex-1 relative">
+                            <i class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400"></i>
+                            <input type="text" id="searchInput" placeholder="Search issues..." class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none">
+                        </div>
+                        
+                        <select id="filterSelect" class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none">
+                            <option value="all">All Status</option>
+                            <option value="reported">Reported</option>
+                            <option value="assigned">Assigned</option>
+                            <option value="in_progress">In Progress</option>
+                            <option value="resolved">Resolved</option>
+                        </select>
+                    </div>
+
+                    <div id="issuesList" class="space-y-4 max-h-[600px] overflow-y-auto">
+                        <!-- Issues will be added here dynamically -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Municipal View -->
+        <div id="municipalView" class="hidden space-y-8">
+            <!-- Stats Cards -->
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+                <div class="bg-white rounded-xl shadow-lg border border-blue-200 p-6">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm text-blue-600 font-medium">Total Issues</p>
+                            <p class="text-2xl font-bold text-blue-900" id="totalIssues">0</p>
+                        </div>
+                        <i class="fas fa-exclamation-triangle text-3xl text-blue-500"></i>
+                    </div>
+                </div>
+                
+                <div class="bg-white rounded-xl shadow-lg border border-yellow-200 p-6">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm text-yellow-600 font-medium">Reported</p>
+                            <p class="text-2xl font-bold text-yellow-900" id="reportedIssues">0</p>
+                        </div>
+                        <i class="fas fa-clock text-3xl text-yellow-500"></i>
+                    </div>
+                </div>
+                
+                <div class="bg-white rounded-xl shadow-lg border border-orange-200 p-6">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm text-orange-600 font-medium">In Progress</p>
+                            <p class="text-2xl font-bold text-orange-900" id="inProgressIssues">0</p>
+                        </div>
+                        <i class="fas fa-wrench text-3xl text-orange-500"></i>
+                    </div>
+                </div>
+                
+                <div class="bg-white rounded-xl shadow-lg border border-green-200 p-6">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm text-green-600 font-medium">Resolved</p>
+                            <p class="text-2xl font-bold text-green-900" id="resolvedIssues">0</p>
+                        </div>
+                        <i class="fas fa-check-circle text-3xl text-green-500"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="text-center py-12 text-gray-500">
+                <i class="fas fa-tools text-5xl mb-4"></i>
+                <p class="text-lg">Municipal Dashboard Features</p>
+                <p>Worker assignment, status management, and analytics</p>
+                <p class="text-sm mt-2">Switch to Citizen View to report issues</p>
+            </div>
+        </div>
+    </main>
+
+    <!-- Report Issue Modal -->
+    <div id="reportModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50 hidden">
+        <div class="bg-white rounded-xl max-w-md w-full max-h-[90vh] overflow-y-auto">
+            <div class="p-6">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-xl font-bold">Report New Issue</h2>
+                    <button id="closeModal" class="p-2 hover:bg-gray-100 rounded-lg">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+
+                <form id="reportForm" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium mb-2">Issue Title</label>
+                        <input type="text" id="issueTitle" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none" placeholder="Brief description of the issue">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium mb-2">Category</label>
+                        <select id="issueCategory" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none">
+                            <option value="pothole">🚧 Pothole</option>
+                            <option value="garbage">🗑️ Garbage</option>
+                            <option value="streetlight">💡 Streetlight</option>
+                            <option value="water">💧 Water Issue</option>
+                            <option value="other">📍 Other</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium mb-2">Description</label>
+                        <textarea id="issueDescription" required rows="3" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none" placeholder="Detailed description of the issue"></textarea>
+                    </div>
+
+                    <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg transition-colors duration-200 shadow-md hover:shadow-lg">
+                        <i class="fas fa-camera mr-2"></i>
+                        Report Issue
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Gamification Modal -->
+    <div id="gamificationModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50 hidden">
+        <div class="bg-white rounded-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+            <div class="p-6">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-xl font-bold">Your Progress</h2>
+                    <button id="closeGamificationModal" class="p-2 hover:bg-gray-100 rounded-lg">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                
+                <div class="space-y-6">
+                    <!-- User Stats Card -->
+                    <div class="bg-gradient-to-br from-blue-500 to-blue-600 text-white rounded-xl p-6">
+                        <div class="flex items-center justify-between mb-6">
+                            <div>
+                                <h2 class="text-2xl font-bold">Rahul Sharma</h2>
+                                <p class="text-blue-100">Active Citizen</p>
+                            </div>
+                            <div class="text-center">
+                                <div class="text-3xl font-bold">150</div>
+                                <div class="text-sm text-blue-100">Points</div>
+                            </div>
+                        </div>
+
+                        <!-- Stats Grid -->
+                        <div class="grid grid-cols-3 gap-4">
+                            <div class="text-center">
+                                <i class="fas fa-bullseye text-2xl mb-1"></i>
+                                <div class="text-lg font-semibold">3</div>
+                                <div class="text-xs text-blue-100">Reports</div>
+                            </div>
+                            <div class="text-center">
+                                <i class="fas fa-award text-2xl mb-1"></i>
+                                <div class="text-lg font-semibold">2</div>
+                                <div class="text-xs text-blue-100">Badges</div>
+                            </div>
+                            <div class="text-center">
+                                <i class="fas fa-chart-line text-2xl mb-1"></i>
+                                <div class="text-lg font-semibold">#2</div>
+                                <div class="text-xs text-blue-100">Rank</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Badges Section -->
+                    <div class="bg-white rounded-xl shadow-lg p-6">
+                        <h3 class="text-lg font-semibold mb-4 flex items-center gap-2">
+                            <i class="fas fa-trophy text-yellow-500"></i>
+                            Your Badges
+                        </h3>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div class="flex items-center gap-3 p-3 bg-gradient-to-r from-yellow-50 to-orange-50 rounded-lg border border-yellow-200">
+                                <span class="text-2xl">🎯</span>
+                                <div>
+                                    <div class="font-medium text-sm">First Report</div>
+                                    <div class="text-xs text-gray-600">Achievement unlocked</div>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-3 p-3 bg-gradient-to-r from-yellow-50 to-orange-50 rounded-lg border border-yellow-200">
+                                <span class="text-2xl">⭐</span>
+                                <div>
+                                    <div class="font-medium text-sm">Active Citizen</div>
+                                    <div class="text-xs text-gray-600">Achievement unlocked</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Sample data
+        let issues = [
+            {
+                id: 1,
+                title: 'Large pothole on Main Street',
+                description: 'Dangerous pothole causing traffic issues near the intersection',
+                category: 'pothole',
+                status: 'reported',
+                location: { lat: 19.0760, lng: 72.8777 },
+                reportedBy: 'citizen1',
+                reportedAt: new Date().toISOString(),
+                imageUrl: 'https://picsum.photos/seed/pothole1/300/200.jpg',
+                upvotes: 5,
+                assignedTo: null,
+                resolvedAt: null
+            },
+            {
+                id: 2,
+                title: 'Garbage overflow in Park Area',
+                description: 'Trash bins overflowing, needs immediate attention',
+                category: 'garbage',
+                status: 'in_progress',
+                location: { lat: 19.0750, lng: 72.8767 },
+                reportedBy: 'citizen2',
+                reportedAt: new Date(Date.now() - 86400000).toISOString(),
+                imageUrl: 'https://picsum.photos/seed/garbage1/300/200.jpg',
+                upvotes: 8,
+                assignedTo: 'worker1',
+                resolvedAt: null
+            },
+            {
+                id: 3,
+                title: 'Broken streetlight on Oak Avenue',
+                description: 'Streetlight not working for past week, safety concern',
+                category: 'streetlight',
+                status: 'resolved',
+                location: { lat: 19.0770, lng: 72.8787 },
+                reportedBy: 'citizen3',
+                reportedAt: new Date(Date.now() - 172800000).toISOString(),
+                imageUrl: 'https://picsum.photos/seed/streetlight1/300/200.jpg',
+                upvotes: 12,
+                assignedTo: 'worker2',
+                resolvedAt: new Date(Date.now() - 3600000).toISOString()
+            }
+        ];
+
+        let currentUser = {
+            id: 'citizen1',
+            name: 'Rahul Sharma',
+            points: 150,
+            badges: ['First Report', 'Active Citizen'],
+            reports: 3
+        };
+
+        let selectedIssue = null;
+        let currentView = 'citizen';
+        let selectedLocation = null;
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeEventListeners();
+            renderIssues();
+            renderMap();
+            updateStats();
+        });
+
+        function initializeEventListeners() {
+            // View toggle
+            document.getElementById('viewToggle').addEventListener('click', toggleView);
+            
+            // Report issue
+            document.getElementById('reportIssueBtn').addEventListener('click', showReportModal);
+            document.getElementById('closeModal').addEventListener('click', hideReportModal);
+            document.getElementById('reportForm').addEventListener('submit', handleReportSubmit);
+            
+            // Gamification
+            document.getElementById('gamificationBtn').addEventListener('click', showGamificationModal);
+            document.getElementById('closeGamificationModal').addEventListener('click', hideGamificationModal);
+            
+            // Search and filter
+            document.getElementById('searchInput').addEventListener('input', filterIssues);
+            document.getElementById('filterSelect').addEventListener('change', filterIssues);
+            
+            // Map click
+            document.getElementById('mapContainer').addEventListener('click', handleMapClick);
+        }
+
+        function toggleView() {
+            const citizenView = document.getElementById('citizenView');
+            const municipalView = document.getElementById('municipalView');
+            const viewText = document.getElementById('viewText');
+            const viewToggle = document.getElementById('viewToggle');
+            
+            if (currentView === 'citizen') {
+                citizenView.classList.add('hidden');
+                municipalView.classList.remove('hidden');
+                viewText.textContent = 'Municipal View';
+                viewToggle.classList.remove('bg-gray-100');
+                viewToggle.classList.add('bg-red-100', 'text-red-800');
+                currentView = 'municipal';
+            } else {
+                municipalView.classList.add('hidden');
+                citizenView.classList.remove('hidden');
+                viewText.textContent = 'Citizen View';
+                viewToggle.classList.remove('bg-red-100', 'text-red-800');
+                viewToggle.classList.add('bg-gray-100');
+                currentView = 'citizen';
+            }
+        }
+
+        function showReportModal() {
+            document.getElementById('reportModal').classList.remove('hidden');
+        }
+
+        function hideReportModal() {
+            document.getElementById('reportModal').classList.add('hidden');
+            document.getElementById('reportForm').reset();
+        }
+
+        function showGamificationModal() {
+            document.getElementById('gamificationModal').classList.remove('hidden');
+        }
+
+        function hideGamificationModal() {
+            document.getElementById('gamificationModal').classList.add('hidden');
+        }
+
+        function handleReportSubmit(e) {
+            e.preventDefault();
+            
+            const title = document.getElementById('issueTitle').value;
+            const category = document.getElementById('issueCategory').value;
+            const description = document.getElementById('issueDescription').value;
+            
+            if (!selectedLocation) {
+                alert('Please click on the map to select a location');
+                return;
+            }
+            
+            const newIssue = {
+                id: issues.length + 1,
+                title,
+                description,
+                category,
+                status: 'reported',
+                location: selectedLocation,
+                reportedBy: currentUser.id,
+                reportedAt: new Date().toISOString(),
+                imageUrl: `https://picsum.photos/seed/${Date.now()}/300/200.jpg`,
+                upvotes: 0,
+                assignedTo: null,
+                resolvedAt: null
+            };
+            
+            issues.unshift(newIssue);
+            currentUser.points += 10;
+            currentUser.reports += 1;
+            
+            updateUserPoints();
+            renderIssues();
+            renderMap();
+            hideReportModal();
+            selectedLocation = null;
+        }
+
+        function handleMapClick(e) {
+            if (e.target.id === 'mapContainer') {
+                const rect = e.currentTarget.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                
+                const lat = 19.0760 + (y - 200) * 0.001;
+                const lng = 72.8777 + (x - 300) * 0.001;
+                
+                selectedLocation = { lat, lng };
+                
+                // Add temporary pin
+                const pin = document.createElement('div');
+                pin.className = 'absolute w-8 h-8 bg-red-500 rounded-full flex items-center justify-center text-white shadow-lg animate-pulse-slow';
+                pin.style.left = `${x - 16}px`;
+                pin.style.top = `${y - 32}px`;
+                pin.innerHTML = '📍';
+                pin.id = 'tempPin';
+                
+                const existingPin = document.getElementById('tempPin');
+                if (existingPin) existingPin.remove();
+                
+                document.getElementById('mapContainer').appendChild(pin);
+            }
+        }
+
+        function renderIssues() {
+            const issuesList = document.getElementById('issuesList');
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const filterValue = document.getElementById('filterSelect').value;
+            
+            const filteredIssues = issues.filter(issue => {
+                const matchesSearch = issue.title.toLowerCase().includes(searchTerm) || 
+                                    issue.description.toLowerCase().includes(searchTerm);
+                const matchesFilter = filterValue === 'all' || issue.status === filterValue;
+                return matchesSearch && matchesFilter;
+            });
+            
+            issuesList.innerHTML = filteredIssues.map(issue => createIssueCard(issue)).join('');
+        }
+
+        function createIssueCard(issue) {
+            const statusColors = {
+                reported: 'bg-yellow-100 text-yellow-800 border-yellow-200',
+                assigned: 'bg-blue-100 text-blue-800 border-blue-200',
+                in_progress: 'bg-orange-100 text-orange-800 border-orange-200',
+                resolved: 'bg-green-100 text-green-800 border-green-200'
+            };
+            
+            const statusText = {
+                reported: 'Reported',
+                assigned: 'Assigned',
+                in_progress: 'In Progress',
+                resolved: 'Resolved'
+            };
+            
+            const categoryIcons = {
+                pothole: '🚧',
+                garbage: '🗑️',
+                streetlight: '💡',
+                water: '💧',
+                other: '📍'
+            };
+            
+            const timeAgo = getTimeAgo(issue.reportedAt);
+            
+            return `
+                <div class="bg-white rounded-xl shadow-lg border-l-4 border-l-blue-500 p-6 hover:shadow-xl transition-all duration-300 cursor-pointer">
+                    <div class="flex items-start justify-between mb-4">
+                        <div class="flex items-center gap-3">
+                            <span class="text-2xl">${categoryIcons[issue.category]}</span>
+                            <div>
+                                <h3 class="font-semibold text-lg text-gray-900">${issue.title}</h3>
+                                <p class="text-sm text-gray-600">${issue.description}</p>
+                            </div>
+                        </div>
+                        <span class="px-3 py-1 rounded-full text-xs font-medium border ${statusColors[issue.status]}">
+                            ${statusText[issue.status]}
+                        </span>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4 mb-4">
+                        <div class="flex items-center gap-2 text-sm text-gray-600">
+                            <i class="fas fa-map-marker-alt w-4 h-4"></i>
+                            <span>${issue.location.lat.toFixed(4)}, ${issue.location.lng.toFixed(4)}</span>
+                        </div>
+                        <div class="flex items-center gap-2 text-sm text-gray-600">
+                            <i class="fas fa-clock w-4 h-4"></i>
+                            <span>${timeAgo}</span>
+                        </div>
+                    </div>
+
+                    ${issue.imageUrl ? `
+                        <div class="mb-4">
+                            <img src="${issue.imageUrl}" alt="${issue.title}" class="w-full h-48 object-cover rounded-lg">
+                        </div>
+                    ` : ''}
+
+                    <div class="flex items-center justify-between pt-4 border-t border-gray-200">
+                        <button onclick="upvoteIssue(${issue.id})" class="flex items-center gap-2 px-3 py-1 rounded-lg hover:bg-gray-100 transition-colors duration-200">
+                            <i class="fas fa-thumbs-up w-4 h-4"></i>
+                            <span class="text-sm font-medium">${issue.upvotes}</span>
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderMap() {
+            const pinsContainer = document.getElementById('issuePins');
+            pinsContainer.innerHTML = '';
+            
+            issues.forEach(issue => {
+                const x = ((issue.location.lng - 72.8777) * 1000) + 300;
+                const y = ((issue.location.lat - 19.0760) * 1000) + 200;
+                
+                const statusColors = {
+                    reported: 'bg-yellow-500',
+                    assigned: 'bg-blue-500',
+                    in_progress: 'bg-orange-500',
+                    resolved: 'bg-green-500'
+                };
+                
+                const categoryIcons = {
+                    pothole: '🚧',
+                    garbage: '🗑️',
+                    streetlight: '💡',
+                    water: '💧',
+                    other: '📍'
+                };
+                
+                const pin = document.createElement('div');
+                pin.className = `absolute transform -translate-x-1/2 -translate-y-full cursor-pointer hover:scale-110 transition-transform duration-200`;
+                pin.style.left = `${x}px`;
+                pin.style.top = `${y}px`;
+                pin.innerHTML = `
+                    <div class="relative">
+                        <div class="w-8 h-8 ${statusColors[issue.status]} rounded-full flex items-center justify-center text-white shadow-lg animate-pulse-slow">
+                            <span class="text-sm">${categoryIcons[issue.category]}</span>
+                        </div>
+                        <div class="absolute top-8 left-1/2 transform -translate-x-1/2 bg-white px-2 py-1 rounded shadow-md text-xs whitespace-nowrap">
+                            ${issue.title.substring(0, 20)}...
+                        </div>
+                    </div>
+                `;
+                
+                pinsContainer.appendChild(pin);
+            });
+        }
+
+        function upvoteIssue(issueId) {
+            const issue = issues.find(i => i.id === issueId);
+            if (issue) {
+                issue.upvotes += 1;
+                renderIssues();
+            }
+        }
+
+        function filterIssues() {
+            renderIssues();
+        }
+
+        function updateStats() {
+            const totalIssues = issues.length;
+            const reportedIssues = issues.filter(i => i.status === 'reported').length;
+            const inProgressIssues = issues.filter(i => i.status === 'in_progress').length;
+            const resolvedIssues = issues.filter(i => i.status === 'resolved').length;
+            
+            document.getElementById('totalIssues').textContent = totalIssues;
+            document.getElementById('reportedIssues').textContent = reportedIssues;
+            document.getElementById('inProgressIssues').textContent = inProgressIssues;
+            document.getElementById('resolvedIssues').textContent = resolvedIssues;
+        }
+
+        function updateUserPoints() {
+            document.getElementById('userPoints').textContent = `${currentUser.points} pts`;
+        }
+
+        function getTimeAgo(dateString) {
+            const date = new Date(dateString);
+            const now = new Date();
+            const diffInHours = Math.floor((now.getTime() - date.getTime()) / (1000 * 60 * 60));
+            
+            if (diffInHours < 1) return 'Just now';
+            if (diffInHours < 24) return `${diffInHours}h ago`;
+            if (diffInHours < 48) return 'Yesterday';
+            return `${Math.floor(diffInHours / 24)}d ago`;
+        }
+    </script>
+</body>
+</html>
